@@ -7,15 +7,27 @@ import CheckoutGateway from '../../gateways/rpc/Checkout.gateway';
 import { Empty, PlaceOrderRequest } from '../../protos/demo';
 import { IProductCheckoutItem, IProductCheckout } from '../../types/Cart';
 import ProductCatalogService from '../../services/ProductCatalog.service';
+import { status as GrpcStatus } from '@grpc/grpc-js';
 
-type TResponse = IProductCheckout | Empty;
+type TResponse = IProductCheckout | Empty | { error: string };
 
 const handler = async ({ method, body, query }: NextApiRequest, res: NextApiResponse<TResponse>) => {
   switch (method) {
     case 'POST': {
       const { currencyCode = '' } = query;
       const orderData = body as PlaceOrderRequest;
-      const { order: { items = [], ...order } = {} } = await CheckoutGateway.placeOrder(orderData);
+
+      let placeOrderResult;
+      try {
+        placeOrderResult = await CheckoutGateway.placeOrder(orderData);
+      } catch (err: any) {
+        if (err?.code === GrpcStatus.DEADLINE_EXCEEDED) {
+          return res.status(504).json({ error: 'Checkout service timed out. Please try again.' });
+        }
+        return res.status(502).json({ error: 'Checkout service unavailable. Please try again.' });
+      }
+
+      const { order: { items = [], ...order } = {} } = placeOrderResult;
 
       const productList: IProductCheckoutItem[] = await Promise.all(
         items.map(async ({ item: { productId = '', quantity = 0 } = {}, cost }) => {
