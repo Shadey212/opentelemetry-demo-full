@@ -77,7 +77,9 @@ def fetch_avg_product_review_score_from_db(request_product_id):
                     # Handle the case where no records are returned (e.g., no reviews for the product)
                     average_score = None
 
-                # return the score as a string rounded to 1 decimal place
+                # return the score as a string rounded to 1 decimal place, or None if no reviews
+                if average_score is None:
+                    return None
                 return f"{average_score:.1f}"
 
     except Exception as e:
