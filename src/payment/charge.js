@@ -39,10 +39,11 @@ module.exports.charge = async request => {
   }
 
   const {
-    creditCardNumber: number,
+    creditCardNumber: rawNumber,
     creditCardExpirationYear: year,
     creditCardExpirationMonth: month
   } = request.creditCard;
+  const number = rawNumber.replace(/\D/g, '');
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
   const lastFourDigits = number.substr(-4);
